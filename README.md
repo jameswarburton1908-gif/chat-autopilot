@@ -9,6 +9,7 @@ A Chrome Manifest V3 extension prototype that keeps an opted-in ChatGPT conversa
 - An in-page status panel while a task is running.
 - Configurable continuation instruction and a 1–50 turn limit.
 - Conversation URL scoping: only the exact tab URL started from the popup is eligible.
+- Draft protection: it pauses rather than overwriting text already in the message composer.
 - Pauses on `[[TASK_COMPLETE]]` or `[[NEEDS_USER_INPUT]]`.
 - Uses Chrome local storage; no API key or separate model service.
 
