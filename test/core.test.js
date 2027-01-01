@@ -15,3 +15,8 @@ test("continuation is refused when disabled or response is empty",()=>{
   assert.equal(core.shouldSend({...base,enabled:false}),false);
   assert.equal(core.shouldSend({...base,text:""}),false);
 });
+
+test("terminal markers must be standalone lines to avoid quoted-text false positives",()=>{
+  assert.equal(core.terminalState("The marker [[TASK_COMPLETE]] is used by the extension."),"continue");
+  assert.equal(core.terminalState("Finished work.\\n[[TASK_COMPLETE]]"),"complete");
+});
