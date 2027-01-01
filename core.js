@@ -14,7 +14,8 @@
   }
   function shouldTreatAsGenerating(isGenerating,stableMs){return !!isGenerating&&stableMs<8000;}
   function sendAccepted(beforeCount,afterCount){return Number.isFinite(beforeCount)&&Number.isFinite(afterCount)&&afterCount>beforeCount;}
-  const api={clampTurns,terminalState,shouldSend,shouldTreatAsGenerating,sendAccepted};
+  function hasPendingSendRecovery(pending){return pending===true;}
+  const api={clampTurns,terminalState,shouldSend,shouldTreatAsGenerating,sendAccepted,hasPendingSendRecovery};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.ChatAutopilotCore=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
