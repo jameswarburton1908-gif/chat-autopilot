@@ -31,8 +31,8 @@ The extension is scoped to the exact tab URL recorded when Start is pressed. Do 
 
 ## Tests
 
-Run `node --test` with Node.js 20 or newer. Tests cover turn-limit clamping, terminal markers and continuation eligibility. They do not replace a real Chrome UI test.
+Run `npm install` and `npm test` for unit tests. Run `npx playwright install chromium` and `npm run test:browser` for headless Chromium smoke tests covering continuation delivery, draft protection and completion-marker handling. CI runs both suites.
 
 ## Current status
 
-Version 0.2.1 adds a configurable prompt, in-page status panel, exact-URL target scoping, draft protection, delivery confirmation and basic unit tests. A real browser smoke test is still required before treating this as reliable for long unattended tasks.
+Version 0.2.3 adds a configurable prompt, in-page status panel, exact-URL target scoping, draft protection, delivery confirmation and basic unit tests. Headless Chromium smoke tests now run in CI against a controlled ChatGPT-like page. A manual smoke test in the actual ChatGPT website is still required before treating this as reliable for long unattended tasks.
