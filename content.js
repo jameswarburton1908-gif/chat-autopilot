@@ -1,117 +1,107 @@
 (() => {
-  if (window.__chatAutopilotLoaded) return;
-  window.__chatAutopilotLoaded = true;
+  if(window.__chatAutopilotLoaded)return;
+  window.__chatAutopilotLoaded=true;
+  let enabled=false,turns=0,maxTurns=10,busy=false,lastObserved="",lastSent="",stableSince=0;
+  let reason="Paused",targetUrl="",prompt="";
+  const $=s=>document.querySelector(s);
+  const visible=el=>!!el&&el.getClientRects().length>0;
+  const exactUrl=()=>location.href===targetUrl;
 
-  const CONTINUE_PROMPT = "Continue working on the task I gave you. Do not merely describe the next steps: carry out the next concrete piece of work, verify the result, and then continue. Keep going until the task is genuinely complete. If you have completed the entire task, end your response with the exact marker [[TASK_COMPLETE]]. If you are blocked and genuinely need my decision, permission, credentials, or missing information, explain precisely what is needed and end with the exact marker [[NEEDS_USER_INPUT]]. Otherwise, do not use either marker.";
-  let enabled = false;
-  let turns = 0;
-  let maxTurns = 10;
-  let lastSignature = "";
-  let stableSince = 0;
-  let lastObservedSignature = "";
-  let busy = false;
-
-  const visible = el => !!el && el.getClientRects().length > 0;
-  function lastAssistant() {
-    const nodes = [...document.querySelectorAll('[data-message-author-role="assistant"]')];
-    return nodes[nodes.length - 1] || null;
+  function makePanel(){
+    if($("#chat-autopilot-panel"))return;
+    const panel=document.createElement("section");
+    panel.id="chat-autopilot-panel";
+    panel.innerHTML=`<div class="cap-head"><b>Chat Autopilot</b><span id="cap-state">Paused</span></div><div id="cap-detail">Ready when you are.</div><div class="cap-actions"><button id="cap-pause">Pause</button><button id="cap-stop">Stop</button></div>`;
+    const style=document.createElement("style");
+    style.textContent=`#chat-autopilot-panel{position:fixed;right:18px;bottom:18px;z-index:999999;width:230px;padding:12px;background:#fff;color:#172033;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 5px 24px #0002;font:13px system-ui,sans-serif}#chat-autopilot-panel .cap-head{display:flex;justify-content:space-between;gap:8px;font-size:14px}#cap-state{color:#1769e0}#cap-detail{margin:8px 0;color:#475569;line-height:1.35}#chat-autopilot-panel .cap-actions{display:flex;gap:8px}#chat-autopilot-panel button{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;background:#e8edf5;color:#172033}#chat-autopilot-panel #cap-stop{background:#fbe9e9;color:#8b2020}`;
+    document.documentElement.append(style,panel);
+    $("#cap-pause").addEventListener("click",()=>pause("Paused by you"));
+    $("#cap-stop").addEventListener("click",()=>pause("Stopped by you",true));
   }
-  function assistantText(node) {
-    return (node?.innerText || "").trim();
+  function render(detail){
+    makePanel();
+    $("#cap-state").textContent=enabled?"Running":"Paused";
+    $("#cap-detail").textContent=detail||reason;
   }
-  function isGenerating() {
-    return [...document.querySelectorAll('button,[role="button"]')].some(el => {
-      if (!visible(el)) return false;
-      const label = (el.getAttribute("aria-label") || "").toLowerCase();
-      const testid = (el.getAttribute("data-testid") || "").toLowerCase();
-      return label.includes("stop generating") || label === "stop" || testid.includes("stop-button");
+  function lastAssistant(){
+    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    return nodes[nodes.length-1]||null;
+  }
+  function textOf(node){return(node?.innerText||"").trim();}
+  function signature(text){return text.length+":"+text.slice(-300);}
+  function isGenerating(){
+    return [...document.querySelectorAll('button,[role="button"]')].some(el=>{
+      if(!visible(el))return false;
+      const label=(el.getAttribute("aria-label")||"").toLowerCase();
+      const testid=(el.getAttribute("data-testid")||"").toLowerCase();
+      return label.includes("stop generating")||label==="stop"||testid.includes("stop-button");
     });
   }
-  function signature(text) {
-    return text.length + ":" + text.slice(-240);
+  function composer(){
+    const candidates=[...document.querySelectorAll('textarea,[contenteditable="true"]')].filter(visible);
+    return candidates.find(el=>{
+      const meta=((el.getAttribute("aria-label")||"")+" "+(el.getAttribute("placeholder")||"")).toLowerCase();
+      return meta.includes("message")||el.tagName==="TEXTAREA";
+    })||candidates[candidates.length-1]||null;
   }
-  function composer() {
-    const candidates = [...document.querySelectorAll('textarea,[contenteditable="true"]')].filter(visible);
-    return candidates.find(el => {
-      const label = (el.getAttribute("aria-label") || "").toLowerCase();
-      const placeholder = (el.getAttribute("placeholder") || "").toLowerCase();
-      return label.includes("message") || placeholder.includes("message") || el.tagName === "TEXTAREA";
-    }) || candidates[candidates.length - 1] || null;
+  function sendButton(){
+    const buttons=[...document.querySelectorAll("button")].filter(visible);
+    return buttons.find(b=>(b.getAttribute("data-testid")||"").includes("send-button"))
+      ||buttons.find(b=>/^(send|send message)$/i.test(b.getAttribute("aria-label")||""));
   }
-  function sendButton() {
-    const buttons = [...document.querySelectorAll('button')].filter(visible);
-    return buttons.find(b => (b.getAttribute("data-testid") || "").includes("send-button"))
-      || buttons.find(b => /^(send|send message)$/i.test(b.getAttribute("aria-label") || ""));
+  async function pause(message,reset=false){
+    enabled=false;reason=message;
+    await chrome.storage.local.set({autopilotEnabled:false,autopilotReason:message,...(reset?{autopilotTurns:0}:{})});
+    render(message);
   }
-  async function sendContinuation() {
-    if (busy || !enabled) return;
-    const input = composer();
-    if (!input) return pause("Could not find the ChatGPT message box.");
-    busy = true;
-    try {
+  async function sendNext(){
+    if(busy||!enabled||!exactUrl())return;
+    const input=composer();
+    if(!input)return pause("Could not find the message composer.");
+    busy=true;
+    try{
       input.focus();
-      if (input.tagName === "TEXTAREA") {
-        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
-        setter ? setter.call(input, CONTINUE_PROMPT) : input.value = CONTINUE_PROMPT;
-        input.dispatchEvent(new InputEvent("input", {bubbles:true, inputType:"insertText", data:CONTINUE_PROMPT}));
-      } else {
-        input.replaceChildren();
-        input.textContent = CONTINUE_PROMPT;
-        input.dispatchEvent(new InputEvent("input", {bubbles:true, inputType:"insertText", data:CONTINUE_PROMPT}));
+      if(input.tagName==="TEXTAREA"){
+        const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")?.set;
+        if(setter)setter.call(input,prompt);else input.value=prompt;
+        input.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:prompt}));
+      }else{
+        input.replaceChildren(document.createTextNode(prompt));
+        input.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"insertText",data:prompt}));
       }
-      await new Promise(resolve => setTimeout(resolve, 250));
-      const button = sendButton();
-      if (button && !button.disabled) button.click();
-      else {
-        input.dispatchEvent(new KeyboardEvent("keydown", {key:"Enter", code:"Enter", bubbles:true}));
-      }
-      turns += 1;
-      await chrome.storage.local.set({autopilotTurns:turns, autopilotReason:"Running"});
-      lastSignature = signature(assistantText(lastAssistant()));
-      stableSince = 0;
-    } catch (err) {
-      pause("Could not send the continuation prompt: " + err.message);
-    } finally {
-      busy = false;
-    }
+      await new Promise(r=>setTimeout(r,300));
+      const button=sendButton();
+      if(button&&!button.disabled)button.click();
+      else input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
+      turns+=1;
+      await chrome.storage.local.set({autopilotTurns:turns,autopilotReason:"Running"});
+      lastSent=signature(textOf(lastAssistant()));
+      lastObserved="";stableSince=0;
+      render(`Continuation sent · ${turns}/${maxTurns}`);
+    }catch(err){await pause("Could not send continuation: "+err.message);}
+    finally{busy=false;}
   }
-  async function pause(reason) {
-    enabled = false;
-    await chrome.storage.local.set({autopilotEnabled:false, autopilotReason:reason});
+  async function tick(){
+    const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
+    enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=cfg.autopilotMaxTurns||10;
+    prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
+    if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
+    if(busy||isGenerating()){render("Waiting for ChatGPT to finish…");stableSince=0;return;}
+    const response=textOf(lastAssistant());
+    if(!response)return;
+    const sig=signature(response);
+    if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render("Response received; checking it has finished…");return;}
+    if(!stableSince||Date.now()-stableSince<3200||sig===lastSent)return;
+    if(response.includes("[[TASK_COMPLETE]]"))return pause("Task marked complete.");
+    if(response.includes("[[NEEDS_USER_INPUT]]"))return pause("Assistant needs your input.");
+    if(turns>=maxTurns)return pause("Turn limit reached. Review the conversation before resuming.");
+    await sendNext();
   }
-  async function tick() {
-    const cfg = await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns"]);
-    enabled = !!cfg.autopilotEnabled;
-    turns = cfg.autopilotTurns || 0;
-    maxTurns = cfg.autopilotMaxTurns || 10;
-    if (!enabled || busy || isGenerating()) { stableSince = 0; return; }
-    const node = lastAssistant();
-    const text = assistantText(node);
-    if (!text) return;
-    const sig = signature(text);
-    if (sig !== lastObservedSignature) {
-      lastObservedSignature = sig;
-      stableSince = Date.now();
-      return;
-    }
-    if (!stableSince || Date.now() - stableSince < 2800 || sig === lastSignature) return;
-
-    if (text.includes("[[TASK_COMPLETE]]")) return pause("Task marked complete.");
-    if (text.includes("[[NEEDS_USER_INPUT]]")) return pause("Paused: the assistant needs your input.");
-    if (turns >= maxTurns) return pause("Maximum turn limit reached.");
-    await sendContinuation();
-  }
-
-  chrome.runtime.onMessage.addListener(message => {
-    if (message?.type === "AUTOPILOT_REFRESH") {
-      lastObservedSignature = "";
-      stableSince = 0;
-    }
+  chrome.runtime.onMessage.addListener(msg=>{if(msg?.type==="AUTOPILOT_REFRESH"){lastObserved="";stableSince=0;}});
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==="local"&&changes.autopilotEnabled&&!changes.autopilotEnabled.newValue){enabled=false;reason="Paused";render(reason);}
   });
-  chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns"]).then(cfg => {
-    enabled = !!cfg.autopilotEnabled;
-    turns = cfg.autopilotTurns || 0;
-    maxTurns = cfg.autopilotMaxTurns || 10;
-  });
-  setInterval(() => { tick().catch(err => pause("Autopilot error: " + err.message)); }, 1200);
+  makePanel();
+  chrome.storage.local.get(["autopilotEnabled","autopilotReason"]).then(cfg=>{enabled=!!cfg.autopilotEnabled;reason=cfg.autopilotReason||"Paused";render(reason);});
+  setInterval(()=>tick().catch(err=>pause("Autopilot error: "+err.message)),1000);
 })();
