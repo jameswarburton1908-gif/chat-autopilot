@@ -136,7 +136,12 @@
     if(!response){
       const stopVisible=isGenerating();
       const composerCount=[...document.querySelectorAll('textarea,[contenteditable="true"]')].filter(visible).length;
-      render(`No assistant text detected · message nodes: ${assistantNodes.length} · stop control: ${stopVisible?"visible":"not visible"} · composers: ${composerCount}`);
+      const roleCount=document.querySelectorAll('[data-message-author-role="assistant"]').length;
+      const turnCount=document.querySelectorAll('[data-testid*="conversation-turn"]').length;
+      const articleCount=document.querySelectorAll("article").length;
+      const copyCount=[...document.querySelectorAll("button")].filter(b=>visible(b)&&(/copy/i.test(b.getAttribute("aria-label")||"")||/copy/i.test(b.getAttribute("data-testid")||""))).length;
+      const buttonHints=[...document.querySelectorAll("button")].filter(visible).map(b=>(b.getAttribute("aria-label")||b.getAttribute("data-testid")||"").trim()).filter(Boolean).slice(-5).join(",");
+      render(`No assistant text · nodes:${assistantNodes.length} role:${roleCount} turns:${turnCount} articles:${articleCount} copy:${copyCount} · buttons:${buttonHints||"none"} · stop:${stopVisible?"yes":"no"} · composers:${composerCount}`);
       return;
     }
     const sig=signature(response);
