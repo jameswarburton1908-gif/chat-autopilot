@@ -112,3 +112,13 @@ test("start handshake synchronises the in-page panel with popup storage",async()
     assert.match(result.panel,/Running/);
   }finally{await context.close();await browser.close();}
 });
+
+test("browser continues after a completed recommendation without a question",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{assistant:"The review is complete. I recommend improving validation next. There are no questions for the user."});
+  try{
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:9000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns}));
+    assert.equal(result.sent,1);assert.equal(result.turns,1);
+  }finally{await context.close();await browser.close();}
+});
