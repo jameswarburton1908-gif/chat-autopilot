@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chat Autopilot</title>
+  <style>
+    body{font:14px system-ui,sans-serif;width:280px;margin:0;padding:16px;color:#172033}
+    h1{font-size:17px;margin:0 0 12px}
+    .status{padding:9px 10px;border-radius:8px;background:#f0f2f5;margin-bottom:12px}
+    label{display:block;margin:12px 0 5px;font-weight:600}
+    input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbc3cf;border-radius:6px}
+    .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    button{border:0;border-radius:7px;padding:9px;font-weight:650;cursor:pointer}
+    #start{background:#1769e0;color:white}#pause{background:#e8edf5;color:#172033}
+    #stop{background:#fbe9e9;color:#8b2020;grid-column:1/-1}
+    small{display:block;color:#5b6574;line-height:1.4;margin-top:12px}
+    #message{min-height:18px;color:#475569;margin-top:8px}
+  </style>
+</head>
+<body>
+  <h1>Chat Autopilot</h1>
+  <div class="status" id="status">Checking ChatGPT tab…</div>
+  <label for="maxTurns">Maximum consecutive turns</label>
+  <input id="maxTurns" type="number" min="1" max="50" value="10">
+  <div class="buttons">
+    <button id="start">Start / Resume</button>
+    <button id="pause">Pause</button>
+    <button id="stop">Stop and reset</button>
+  </div>
+  <div id="message"></div>
+  <small>Open a ChatGPT conversation, send the task, then start Autopilot. Keep this browser tab open. It pauses when the assistant returns a recognised completion or input-needed marker.</small>
+  <script src="popup.js"></script>
+</body>
+</html>
