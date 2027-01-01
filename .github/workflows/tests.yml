@@ -12,4 +12,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node --check content.js
+      - run: node --check popup.js
+      - run: node --check core.js
       - run: node --test
