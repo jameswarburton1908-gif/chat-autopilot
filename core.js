@@ -10,6 +10,7 @@
   function shouldSend({enabled,generating,stableMs,signature,lastSent,maxTurns,turns,text}){
     if(!enabled||generating||!text||stableMs<3200||signature===lastSent)return false;
     if(terminalState(text)!=="continue")return false;
+    // Continuation is based on response completion, not whether the assistant asked a question.
     return turns<maxTurns;
   }
   function isInitialConversationTransition(targetUrl,currentUrl){
