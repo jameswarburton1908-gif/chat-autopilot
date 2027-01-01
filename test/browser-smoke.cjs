@@ -10,7 +10,7 @@ const contentPath=path.join(root,"content.js");
 const continuation="Continue the task and verify the next step.";
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true,pendingSend=false,delayMs=0}={}){
+async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true,pendingSend=false,delayMs=0,generationMs=0}={}){
   const context=await browser.newContext();
   const page=await context.newPage();
   await page.setContent(`<!doctype html><html><body>
@@ -37,9 +37,15 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
       const input=document.querySelector("textarea");
       window.__sent.push(input.value);
       input.value="";
-      if(acceptSend)setTimeout(()=>document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>'),delayMs);
+      if(acceptSend)setTimeout(()=>{
+        document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
+        if(generationMs>0){
+          const stop=document.createElement("button");stop.setAttribute("aria-label","Stop generating");stop.textContent="Stop";document.body.append(stop);
+          setTimeout(()=>{stop.remove();document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="assistant">The follow-up work is complete and verified.</article>');},generationMs);
+        }
+      },delayMs);
     });
-  },{continuation,acceptSend,pendingSend,delayMs});
+  },{continuation,acceptSend,pendingSend,delayMs,generationMs});
   await page.addScriptTag({path:corePath});
   await page.addScriptTag({path:contentPath});
   return {context,page};
@@ -192,5 +198,17 @@ test("browser allows delayed user-turn DOM confirmation",async()=>{
     assert.equal(result.sent,1);
     assert.equal(result.turns,1);
     assert.equal(result.reason,"Running");
+  }finally{await context.close();await browser.close();}
+});
+
+test("browser waits for ChatGPT generation to finish before considering another continuation",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{generationMs:5000});
+  try{
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotTurns===1&&document.querySelector('[aria-label="Stop generating"]'),{},{timeout:12000});
+    await page.waitForTimeout(1800);
+    const during=await page.evaluate(()=>({sent:window.__sent.length,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
+    assert.equal(during.sent,1);
+    assert.match(during.panel,/ChatGPT is generating/i);
   }finally{await context.close();await browser.close();}
 });
