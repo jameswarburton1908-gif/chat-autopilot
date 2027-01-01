@@ -61,6 +61,7 @@
     if(!input)return pause("Could not find the message composer.");
     const draft=input.tagName==="TEXTAREA" ? input.value : input.innerText;
     if((draft||"").trim())return pause("Message box contains a draft. It was left untouched; clear or send it before resuming.");
+    const beforeCount=document.querySelectorAll('[data-message-author-role="user"]').length;
     busy=true;
     try{
       input.focus();
@@ -76,6 +77,16 @@
       const button=sendButton();
       if(button&&!button.disabled)button.click();
       else input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
+      const deadline=Date.now()+2500;
+      let accepted=false;
+      while(Date.now()<deadline){
+        await new Promise(r=>setTimeout(r,150));
+        const current=composer();
+        const remaining=current ? (current.tagName==="TEXTAREA"?current.value:current.innerText).trim() : "";
+        const afterCount=document.querySelectorAll('[data-message-author-role="user"]').length;
+        if(afterCount>beforeCount||!remaining){accepted=true;break;}
+      }
+      if(!accepted)return pause("ChatGPT did not confirm the continuation was sent. No further prompt will be sent.");
       turns+=1;
       await chrome.storage.local.set({autopilotTurns:turns,autopilotReason:"Running"});
       lastSent=signature(textOf(lastAssistant()));
