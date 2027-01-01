@@ -6,7 +6,8 @@
     if(terminalState(text)!=="continue")return false;
     return turns<maxTurns;
   }
-  const api={clampTurns,terminalState,shouldSend};
+  function sendAccepted(beforeCount,afterCount,remainingText){return afterCount>beforeCount||!String(remainingText||"").trim();}
+  const api={clampTurns,terminalState,shouldSend,sendAccepted};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.ChatAutopilotCore=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
