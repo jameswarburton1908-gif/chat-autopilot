@@ -25,22 +25,35 @@
     $("#cap-detail").textContent=detail||reason;
   }
   function assistantMessageNodes(){
-    const explicit=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    const explicit=[...document.querySelectorAll('[data-message-author-role="assistant"]')].filter(visible);
     if(explicit.length)return explicit;
-    // ChatGPT occasionally changes/removes the author-role attribute. In that
-    // case, identify assistant turns by their response action toolbar rather
-    // than treating the latest visible turn (which may be the user's draft) as
-    // an assistant response.
-    const turns=[...document.querySelectorAll('main [data-testid^="conversation-turn-"], main article')];
-    return turns.filter(turn=>{
-      if(!visible(turn))return false;
-      const text=(turn.innerText||"").trim();
-      if(!text)return false;
+
+    // Prefer ChatGPT's turn containers without assuming they live under <main>.
+    const turns=[...document.querySelectorAll('[data-testid*="conversation-turn"],article')].filter(visible);
+    const withResponseActions=turns.filter(turn=>{
       const actions=turn.querySelectorAll(
         'button[data-testid*="copy"],button[aria-label*="Copy"],button[aria-label*="Good response"],button[aria-label*="Bad response"],button[aria-label*="Read aloud"]'
       );
-      return actions.length>0;
+      return actions.length>0&&(turn.innerText||turn.textContent||"").trim().length>0;
     });
+    if(withResponseActions.length)return withResponseActions;
+
+    // Last-resort fallback: locate the assistant response through its Copy
+    // action and walk up to the smallest useful message container. This also
+    // works if ChatGPT removes both role and conversation-turn attributes.
+    const copies=[...document.querySelectorAll('button[aria-label*="Copy"],button[data-testid*="copy"]')].filter(visible);
+    const inferred=[];
+    for(const button of copies){
+      let node=button.parentElement;
+      for(let depth=0;node&&depth<10;depth++,node=node.parentElement){
+        const text=(node.innerText||node.textContent||"").trim();
+        if(text.length>=40&&node.querySelectorAll("button").length>=1){
+          inferred.push(node);
+          break;
+        }
+      }
+    }
+    return [...new Set(inferred)];
   }
   function lastAssistant(){
     const nodes=assistantMessageNodes();
