@@ -1,13 +1,7 @@
 (() => {
   if(window.__chatAutopilotLoaded)return;
   window.__chatAutopilotLoaded=true;
-  const core=window.ChatAutopilotCore||{
-    clampTurns:value=>{const n=Number(value);return Number.isFinite(n)?Math.max(1,Math.min(50,Math.floor(n)||1)):10;},
-    terminalState:text=>{const lines=String(text||"").split(/\\r?\\n/).map(line=>line.trim());return lines.includes("[[TASK_COMPLETE]]")?"complete":lines.includes("[[NEEDS_USER_INPUT]]")?"needs-input":"continue";},
-    shouldSend:({enabled,generating,stableMs,signature,lastSent,maxTurns,turns,text})=>!!enabled&&!generating&&!!text&&stableMs>=3200&&signature!==lastSent&&turns<maxTurns,
-    sendAccepted:(beforeCount,afterCount)=>Number.isFinite(beforeCount)&&Number.isFinite(afterCount)&&afterCount>beforeCount,
-    isInitialConversationTransition:(targetUrl,currentUrl)=>{try{const target=new URL(targetUrl),current=new URL(currentUrl);return target.origin===current.origin&&target.pathname==="/"&&/^\\/c\\//.test(current.pathname);}catch(_){return false;}}
-  };
+  const core=window.ChatAutopilotCore;
   let enabled=false,turns=0,maxTurns=10,busy=false,lastObserved="",lastSent="",stableSince=0;
   let reason="Paused",targetUrl="",prompt="";
   const $=s=>document.querySelector(s);
@@ -103,11 +97,6 @@
     const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
-    if(enabled&&core.isInitialConversationTransition(targetUrl,location.href)){
-      targetUrl=location.href;
-      await chrome.storage.local.set({autopilotTargetUrl:targetUrl});
-      render("Conversation detected; monitoring response…");
-    }
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy||isGenerating()){render("Waiting for ChatGPT to finish…");stableSince=0;return;}
     const response=textOf(lastAssistant());
