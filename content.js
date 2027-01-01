@@ -153,8 +153,9 @@
         if(core.sendAccepted(beforeCount,afterCount)||(composerCleared&&isGenerating())){accepted=true;break;}
       }
       if(!accepted){
+        const finalCount=userMessageCount();
         clearOwnedPrompt(input);
-        return pause("ChatGPT did not confirm the continuation was sent. The unsent Autopilot prompt was cleared; check the conversation before resuming.");
+        return pause(`ChatGPT did not confirm the continuation was sent (user turns ${beforeCount} → ${finalCount}; generating ${isGenerating()}). The unsent Autopilot prompt was cleared; check the conversation before resuming.`);
       }
       turns+=1;
       await chrome.storage.local.set({autopilotPendingSend:false,autopilotTurns:turns,autopilotReason:"Running"});
