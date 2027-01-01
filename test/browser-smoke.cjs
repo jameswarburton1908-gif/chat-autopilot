@@ -10,7 +10,7 @@ const contentPath=path.join(root,"content.js");
 const continuation="Continue the task and verify the next step.";
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true}={}){
+async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true,pendingSend=false}={}){
   const context=await browser.newContext();
   const page=await context.newPage();
   await page.setContent(`<!doctype html><html><body>
@@ -19,7 +19,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
     <button data-testid="send-button">Send</button>
   </body></html>`);
   await page.evaluate(({continuation,acceptSend})=>{
-    const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running"};
+    const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running",autopilotPendingSend:pendingSend};
     const listeners=[];
     window.__sent=[];
     window.chrome={
@@ -148,5 +148,17 @@ test("browser detects an assistant response when role and turn attributes are ab
     assert.equal(result.sent.length,1);
     assert.equal(result.turns,1);
     assert.match(result.panel,/Continuation sent/);
+  }finally{await context.close();await browser.close();}
+});
+
+test("browser restart with an uncertain pending send pauses for manual recovery",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{pendingSend:true});
+  try{
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:3000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,reason:window.__autopilotTestState.autopilotReason,pending:window.__autopilotTestState.autopilotPendingSend}));
+    assert.equal(result.sent,0);
+    assert.match(result.reason,/browser restarted/i);
+    assert.equal(result.pending,false);
   }finally{await context.close();await browser.close();}
 });
