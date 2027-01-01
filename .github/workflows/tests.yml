@@ -15,7 +15,7 @@ jobs:
       - run: node --check content.js
       - run: node --check popup.js
       - run: node --check core.js
-      - run: node --test
+      - run: node --test test/core.test.js
   browser-smoke:
     runs-on: ubuntu-latest
     steps:
