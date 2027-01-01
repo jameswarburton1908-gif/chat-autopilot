@@ -24,11 +24,29 @@
     $("#cap-state").textContent=enabled?"Running":"Paused";
     $("#cap-detail").textContent=detail||reason;
   }
+  function assistantMessageNodes(){
+    const explicit=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    if(explicit.length)return explicit;
+    // ChatGPT occasionally changes/removes the author-role attribute. In that
+    // case, identify assistant turns by their response action toolbar rather
+    // than treating the latest visible turn (which may be the user's draft) as
+    // an assistant response.
+    const turns=[...document.querySelectorAll('main [data-testid^="conversation-turn-"], main article')];
+    return turns.filter(turn=>{
+      if(!visible(turn))return false;
+      const text=(turn.innerText||"").trim();
+      if(!text)return false;
+      const actions=turn.querySelectorAll(
+        'button[data-testid*="copy"],button[aria-label*="Copy"],button[aria-label*="Good response"],button[aria-label*="Bad response"],button[aria-label*="Read aloud"]'
+      );
+      return actions.length>0;
+    });
+  }
   function lastAssistant(){
-    const nodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    const nodes=assistantMessageNodes();
     return nodes[nodes.length-1]||null;
   }
-  function textOf(node){return(node?.innerText||"").trim();}
+  function textOf(node){return(node?.innerText||node?.textContent||"").trim();}
   function signature(text){return text.length+":"+text.slice(-300);}
   function isGenerating(){
     return [...document.querySelectorAll('button,[role="button"]')].some(el=>{
@@ -99,7 +117,7 @@
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy)return;
-    const assistantNodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    const assistantNodes=assistantMessageNodes();
     const assistant=assistantNodes[assistantNodes.length-1]||null;
     const response=textOf(assistant);
     if(!response){
