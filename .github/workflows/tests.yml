@@ -27,9 +27,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - name: Package extension
-        run: zip -r chat-autopilot-v0.2.17.zip manifest.json core.js content.js popup.html popup.js
+        run: zip -r chat-autopilot-v0.2.18.zip manifest.json core.js content.js popup.html popup.js
       - uses: actions/upload-artifact@v4
         with:
-          name: chat-autopilot-v0.2.17
-          path: chat-autopilot-v0.2.17.zip
+          name: chat-autopilot-v0.2.18
+          path: chat-autopilot-v0.2.18.zip
           retention-days: 30
