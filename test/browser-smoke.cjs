@@ -168,3 +168,17 @@ test("browser restart with an uncertain pending send pauses for manual recovery"
     assert.equal(result.pending,false);
   }finally{await context.close();await browser.close();}
 });
+
+test("in-page Start / Resume control clears recovery pause and preserves turn count",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser);
+  try{
+    await page.evaluate(()=>{window.__autopilotTestState.autopilotEnabled=false;window.__autopilotTestState.autopilotTurns=2;window.__autopilotTestState.autopilotPendingSend=true;});
+    await page.locator("#cap-resume").click();
+    const result=await page.evaluate(()=>({enabled:window.__autopilotTestState.autopilotEnabled,pending:window.__autopilotTestState.autopilotPendingSend,turns:window.__autopilotTestState.autopilotTurns,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
+    assert.equal(result.enabled,true);
+    assert.equal(result.pending,false);
+    assert.equal(result.turns,2);
+    assert.match(result.panel,/resumed from the in-page panel/i);
+  }finally{await context.close();await browser.close();}
+});
