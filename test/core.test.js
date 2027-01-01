@@ -34,3 +34,9 @@ test("stale generation indicator is ignored after response text is stable for ei
   assert.equal(core.shouldTreatAsGenerating(true,8000),false);
   assert.equal(core.shouldTreatAsGenerating(false,0),false);
 });
+
+test("interrupted send state requires manual recovery",()=>{
+  assert.equal(core.hasPendingSendRecovery(true),true);
+  assert.equal(core.hasPendingSendRecovery(false),false);
+  assert.equal(core.hasPendingSendRecovery(undefined),false);
+});
