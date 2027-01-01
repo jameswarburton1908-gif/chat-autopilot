@@ -122,3 +122,29 @@ test("browser continues after a completed recommendation without a question",asy
     assert.equal(result.sent,1);assert.equal(result.turns,1);
   }finally{await context.close();await browser.close();}
 });
+
+test("browser detects an assistant response when role and turn attributes are absent",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  try{
+    await page.setContent(`<!doctype html><html><body>
+      <div id="response" class="message">This assistant response has enough text to be detected through its response toolbar even when role and turn attributes are missing.
+        <div class="toolbar"><button aria-label="Copy">Copy</button></div>
+      </div>
+      <textarea aria-label="Message"></textarea>
+      <button data-testid="send-button">Send</button>
+    </body></html>`);
+    await page.evaluate(({continuation})=>{
+      const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running"};
+      window.chrome={storage:{local:{async get(keys){const names=Array.isArray(keys)?keys:Object.keys(state);return Object.fromEntries(names.map(k=>[k,state[k]]));},async set(values){Object.assign(state,values);}},onChanged:{addListener(){}}},runtime:{onMessage:{addListener(){}}}};
+      window.__autopilotTestState=state;window.__sent=[];
+      document.querySelector('[data-testid="send-button"]').addEventListener("click",()=>{window.__sent.push(document.querySelector("textarea").value);state.autopilotEnabled=false;});
+    },{continuation});
+    await page.addScriptTag({path:corePath});
+    await page.addScriptTag({path:contentPath});
+    await page.waitForFunction(()=>/Assistant response detected|Response stable|Continuation sent/.test(document.querySelector("#chat-autopilot-panel")?.innerText||""),{},{timeout:4000});
+    const panel=await page.locator("#chat-autopilot-panel").innerText();
+    assert.doesNotMatch(panel,/message nodes: 0/);
+  }finally{await context.close();await browser.close();}
+});
