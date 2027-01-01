@@ -23,8 +23,11 @@ async function setMode(mode){
     const maxTurns=Math.max(1,Math.min(50,Number(maxTurnsEl.value)||10));
     const prompt=promptEl.value.trim();
     if(mode==="start"&&!prompt)throw new Error("Enter a continuation instruction.");
+    const previous=await chrome.storage.local.get(["autopilotTargetUrl","autopilotTurns","autopilotMaxTurns"]);
+    const sameTask=previous.autopilotTargetUrl===tab.url;
+    const keepTurns=sameTask&&Number(previous.autopilotTurns||0)<maxTurns;
     const state=mode==="start"
-      ? {autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
+      ? {autopilotEnabled:true,autopilotTurns:keepTurns?Number(previous.autopilotTurns||0):0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
       : mode==="pause"
         ? {autopilotEnabled:false,autopilotReason:"Paused by you"}
         : {autopilotEnabled:false,autopilotTurns:0,autopilotReason:"Stopped and reset"};
