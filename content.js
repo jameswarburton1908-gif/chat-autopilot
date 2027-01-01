@@ -90,8 +90,20 @@
   }
   async function pause(message,reset=false){
     enabled=false;reason=message;
-    await chrome.storage.local.set({autopilotEnabled:false,autopilotReason:message,...(reset?{autopilotTurns:0}:{})});
+    await chrome.storage.local.set({autopilotEnabled:false,autopilotPendingSend:false,autopilotReason:message,...(reset?{autopilotTurns:0}:{})});
     render(message);
+  }
+  function clearOwnedPrompt(input){
+    if(!input)return false;
+    const current=input.tagName==="TEXTAREA"?input.value:input.innerText;
+    if(current!==prompt)return false;
+    input.focus();
+    if(input.tagName==="TEXTAREA"){
+      const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")?.set;
+      if(setter)setter.call(input,"");else input.value="";
+    }else input.replaceChildren();
+    input.dispatchEvent(new InputEvent("input",{bubbles:true,inputType:"deleteContentBackward"}));
+    return true;
   }
   async function sendNext(){
     if(busy||!enabled||!exactUrl())return;
@@ -102,6 +114,7 @@
     const beforeCount=userMessageCount();
     busy=true;
     try{
+      await chrome.storage.local.set({autopilotPendingSend:true});
       input.focus();
       if(input.tagName==="TEXTAREA"){
         const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")?.set;
@@ -122,19 +135,26 @@
         const afterCount=userMessageCount();
         if(core.sendAccepted(beforeCount,afterCount)){accepted=true;break;}
       }
-      if(!accepted)return pause("ChatGPT did not confirm the continuation was sent. No further prompt will be sent.");
+      if(!accepted){
+        clearOwnedPrompt(input);
+        return pause("ChatGPT did not confirm the continuation was sent. The unsent Autopilot prompt was cleared; check the conversation before resuming.");
+      }
       turns+=1;
-      await chrome.storage.local.set({autopilotTurns:turns,autopilotReason:"Running"});
+      await chrome.storage.local.set({autopilotPendingSend:false,autopilotTurns:turns,autopilotReason:"Running"});
       lastSent=signature(textOf(lastAssistant()));
       lastObserved="";stableSince=0;
       render(`Continuation sent · ${turns}/${maxTurns}`);
-    }catch(err){await pause("Could not send continuation: "+err.message);}
+    }catch(err){
+      clearOwnedPrompt(input);
+      await pause("Could not send continuation: "+err.message);
+    }
     finally{busy=false;}
   }
   async function tick(){
-    const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
+    const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason","autopilotPendingSend"]);
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
+    if(enabled&&core.hasPendingSendRecovery(cfg.autopilotPendingSend))return pause("A previous continuation may not have been delivered before the browser restarted. Check the conversation, then resume manually.");
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy)return;
     const assistantNodes=assistantMessageNodes();
