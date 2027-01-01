@@ -28,3 +28,9 @@ test("continuation does not depend on the assistant asking a question",()=>{
   assert.equal(core.shouldSend({...base,text:"Tests passed. Two issues remain; I will address the first next."}),true);
   assert.equal(core.shouldSend({...base,text:"Would you like me to continue?"}),true);
 });
+
+test("stale generation indicator is ignored after response text is stable for eight seconds",()=>{
+  assert.equal(core.shouldTreatAsGenerating(true,7999),true);
+  assert.equal(core.shouldTreatAsGenerating(true,8000),false);
+  assert.equal(core.shouldTreatAsGenerating(false,0),false);
+});
