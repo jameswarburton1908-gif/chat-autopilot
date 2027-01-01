@@ -99,10 +99,17 @@
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy)return;
-    const response=textOf(lastAssistant());
-    if(!response){if(isGenerating())render("Waiting for ChatGPT to finish…");return;}
+    const assistantNodes=[...document.querySelectorAll('[data-message-author-role="assistant"]')];
+    const assistant=assistantNodes[assistantNodes.length-1]||null;
+    const response=textOf(assistant);
+    if(!response){
+      const stopVisible=isGenerating();
+      const composerCount=[...document.querySelectorAll('textarea,[contenteditable="true"]')].filter(visible).length;
+      render(`No assistant text detected · message nodes: ${assistantNodes.length} · stop control: ${stopVisible?"visible":"not visible"} · composers: ${composerCount}`);
+      return;
+    }
     const sig=signature(response);
-    if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render("Response received; checking it has finished…");return;}
+    if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render(`Assistant response detected · ${response.length} characters · checking stability…`);return;}
     const stableMs=stableSince?Date.now()-stableSince:0;
     // Treat an unchanged assistant response as complete after a quiet window.
     // Do not let a stale or misidentified Stop button block continuation indefinitely.
