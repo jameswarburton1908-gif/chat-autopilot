@@ -10,7 +10,7 @@ const contentPath=path.join(root,"content.js");
 const continuation="Continue the task and verify the next step.";
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true,pendingSend=false}={}){
+async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true,pendingSend=false,delayMs=0}={}){
   const context=await browser.newContext();
   const page=await context.newPage();
   await page.setContent(`<!doctype html><html><body>
@@ -37,9 +37,9 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
       const input=document.querySelector("textarea");
       window.__sent.push(input.value);
       input.value="";
-      if(acceptSend)document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
+      if(acceptSend)setTimeout(()=>document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>'),delayMs);
     });
-  },{continuation,acceptSend,pendingSend});
+  },{continuation,acceptSend,pendingSend,delayMs});
   await page.addScriptTag({path:corePath});
   await page.addScriptTag({path:contentPath});
   return {context,page};
@@ -180,5 +180,17 @@ test("in-page Start / Resume control clears recovery pause and preserves turn co
     assert.equal(result.pending,false);
     assert.equal(result.turns,2);
     assert.match(result.panel,/resumed from the in-page panel/i);
+  }finally{await context.close();await browser.close();}
+});
+
+test("browser allows delayed user-turn DOM confirmation",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{delayMs:4000});
+  try{
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:15000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns,reason:window.__autopilotTestState.autopilotReason}));
+    assert.equal(result.sent,1);
+    assert.equal(result.turns,1);
+    assert.equal(result.reason,"Running");
   }finally{await context.close();await browser.close();}
 });
