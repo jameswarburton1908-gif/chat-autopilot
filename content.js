@@ -97,6 +97,11 @@
     const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
+    if(enabled&&core.isInitialConversationTransition(targetUrl,location.href)){
+      targetUrl=location.href;
+      await chrome.storage.local.set({autopilotTargetUrl:targetUrl});
+      render("Conversation detected; monitoring response…");
+    }
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy||isGenerating()){render("Waiting for ChatGPT to finish…");stableSince=0;return;}
     const response=textOf(lastAssistant());
