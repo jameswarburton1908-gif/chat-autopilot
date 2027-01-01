@@ -35,4 +35,4 @@ Run `npm install` and `npm test` for unit tests. Run `npx playwright install chr
 
 ## Current status
 
-Version 0.2.3 adds a configurable prompt, in-page status panel, exact-URL target scoping, draft protection, delivery confirmation and basic unit tests. Headless Chromium smoke tests now run in CI against a controlled ChatGPT-like page. A manual smoke test in the actual ChatGPT website is still required before treating this as reliable for long unattended tasks.
+Version 0.2.4 hardens send confirmation: a cleared composer alone is no longer treated as proof that a message was accepted. Version 0.2.3 adds a configurable prompt, in-page status panel, exact-URL target scoping, draft protection, delivery confirmation and basic unit tests. Headless Chromium smoke tests now run in CI against a controlled ChatGPT-like page. A manual smoke test in the actual ChatGPT website is still required before treating this as reliable for long unattended tasks.
