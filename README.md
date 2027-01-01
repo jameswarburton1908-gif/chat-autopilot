@@ -1,37 +1,37 @@
 # Chat Autopilot
 
-A Chrome Manifest V3 extension prototype that keeps an opted-in ChatGPT conversation moving through consecutive assistant turns.
+A Chrome Manifest V3 extension prototype that keeps an opted-in ChatGPT conversation moving through consecutive turns.
 
-## What it does
+## Features
 
-- Runs only on `https://chatgpt.com/*`.
-- Adds Start / Resume, Pause, and Stop-and-reset controls in the extension popup.
-- After an assistant response appears stable and generation has stopped, sends a fixed continuation prompt.
-- Limits consecutive continuation prompts (1–50; default 10).
-- Pauses when the assistant uses `[[TASK_COMPLETE]]` or `[[NEEDS_USER_INPUT]]`.
-- Stores its small control state in Chrome local storage.
+- Runs on ChatGPT at `chatgpt.com` and the legacy `chat.openai.com` host.
+- Start / Resume, Pause and Stop controls in the extension popup.
+- An in-page status panel while a task is running.
+- Configurable continuation instruction and a 1–50 turn limit.
+- Conversation URL scoping: only the exact tab URL started from the popup is eligible.
+- Pauses on `[[TASK_COMPLETE]]` or `[[NEEDS_USER_INPUT]]`.
+- Uses Chrome local storage; no API key or separate model service.
 
 ## Install locally
 
 1. Download or clone this repository.
-2. Open `chrome://extensions`.
-3. Enable **Developer mode**.
-4. Select **Load unpacked** and choose this repository folder.
-5. Open or reload a ChatGPT conversation.
-6. Send the task you want worked on.
-7. Open the Chat Autopilot extension and select **Start / Resume**.
+2. Open `chrome://extensions` and enable Developer mode.
+3. Choose **Load unpacked** and select this repository folder.
+4. Open a ChatGPT conversation and send the initial task.
+5. Open the extension, set the turn limit and continuation instruction, then choose **Start / Resume**.
 
-Keep the ChatGPT tab open and active enough for the page to remain loaded. Pause or stop the extension whenever needed.
+Keep the conversation tab open. Pause or stop from the popup or the in-page panel.
 
-## Important prototype limitations
+## Safety and limitations
 
-ChatGPT's website DOM and button labels can change. This prototype uses DOM selectors and should be tested against the current ChatGPT UI before relying on it. It does not bypass login, CAPTCHAs, rate limits, safety controls, or approval prompts. It does not access private APIs or use an API key. It does not guarantee that the assistant will always emit the completion markers; the turn limit and manual Pause/Stop controls are the fallback.
+This is an early prototype using visible page DOM selectors. ChatGPT can change its UI, and selector-based automation can fail. It does not bypass login, CAPTCHAs, rate limits, safety controls or approval prompts. It sends ordinary messages through the user's signed-in browser session. The turn limit is a hard stop; review the conversation before resuming.
 
-The extension sends continuation prompts as ordinary messages in the open conversation. It does not impersonate a person outside the user's own signed-in browser session.
+The extension is scoped to the exact tab URL recorded when Start is pressed. Do not start it in multiple tabs expecting independent sessions; Chrome storage currently holds one active target at a time.
 
-## Next steps
+## Tests
 
-- Add a visible in-page status indicator and turn history.
-- Improve streaming/completion detection and composer compatibility.
-- Add an allowlist of conversations and a per-task continuation instruction.
-- Add automated UI tests against a controlled test page.
+Run `node --test` with Node.js 20 or newer. Tests cover turn-limit clamping, terminal markers and continuation eligibility. They do not replace a real Chrome UI test.
+
+## Current status
+
+Version 0.2.0 adds a configurable prompt, in-page status panel, exact-URL target scoping and basic unit tests. A real browser smoke test is still required before treating this as reliable for long unattended tasks.
