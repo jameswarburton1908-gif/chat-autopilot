@@ -73,8 +73,12 @@
     return [...document.querySelectorAll('button,[role="button"]')].some(el=>{
       if(!visible(el))return false;
       const label=(el.getAttribute("aria-label")||"").toLowerCase();
+      const title=(el.getAttribute("title")||"").toLowerCase();
       const testid=(el.getAttribute("data-testid")||"").toLowerCase();
-      return label.includes("stop generating")||label==="stop"||testid.includes("stop-button");
+      const text=(el.innerText||el.textContent||"").trim().toLowerCase();
+      return label.includes("stop generating")||label.includes("stop streaming")||
+        label==="stop"||title.includes("stop generating")||title.includes("stop streaming")||
+        testid.includes("stop-button")||testid.includes("stop-generating")||text==="stop";
     });
   }
   function composer(){
@@ -172,6 +176,14 @@
     // Only treat it as crash recovery when no in-memory send is in progress.
     if(busy)return;
     if(core.hasPendingSendRecovery(cfg.autopilotPendingSend))return pause("A previous continuation may not have been delivered before the browser restarted. Check the conversation, then resume manually.");
+    // Generation is a distinct state from delivery. While ChatGPT exposes
+    // a Stop control, never inspect the previous assistant turn as completed
+    // and never send another continuation.
+    if(isGenerating()){
+      stableSince=0;
+      render(`ChatGPT is generating · continuation ${turns}/${maxTurns} accepted`);
+      return;
+    }
     const assistantNodes=assistantMessageNodes();
     const assistant=assistantNodes[assistantNodes.length-1]||null;
     const response=textOf(assistant);
