@@ -28,3 +28,10 @@ test("initial homepage target follows the first newly-created ChatGPT conversati
   assert.equal(core.isInitialConversationTransition("https://chatgpt.com/c/old","https://chatgpt.com/c/new"),false);
   assert.equal(core.isInitialConversationTransition("https://chatgpt.com/","https://chat.openai.com/c/abc123"),false);
 });
+
+test("continuation does not depend on the assistant asking a question",()=>{
+  const base={enabled:true,generating:false,stableMs:4000,signature:"recommendation",lastSent:"old",maxTurns:5,turns:1};
+  assert.equal(core.shouldSend({...base,text:"The first stage is complete. I recommend implementing the next improvement."}),true);
+  assert.equal(core.shouldSend({...base,text:"Tests passed. Two issues remain; I will address the first next."}),true);
+  assert.equal(core.shouldSend({...base,text:"Would you like me to continue?"}),true);
+});
