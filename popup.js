@@ -27,10 +27,10 @@ async function setMode(mode){
     const sameTask=!!tab&&previous.autopilotTargetUrl===tab.url;
     const keepTurns=sameTask&&Number(previous.autopilotTurns||0)<maxTurns;
     const state=mode==="start"
-      ? {autopilotEnabled:true,autopilotTurns:keepTurns?Number(previous.autopilotTurns||0):0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
+      ? {autopilotEnabled:true,autopilotPendingSend:false,autopilotTurns:keepTurns?Number(previous.autopilotTurns||0):0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
       : mode==="pause"
         ? {autopilotEnabled:false,autopilotReason:"Paused by you"}
-        : {autopilotEnabled:false,autopilotTurns:0,autopilotReason:"Stopped and reset"};
+        : {autopilotEnabled:false,autopilotPendingSend:false,autopilotTurns:0,autopilotReason:"Stopped and reset"};
     await chrome.storage.local.set(state);
     if(mode!=="start"&&previous.autopilotTargetUrl){
       const tabs=await chrome.tabs.query({url:[ "https://chatgpt.com/*","https://chat.openai.com/*" ]});
