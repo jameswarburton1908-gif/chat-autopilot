@@ -2,7 +2,7 @@
   function clampTurns(value){const n=Number(value);return Number.isFinite(n)?Math.max(1,Math.min(50,Math.floor(n)||1)):10;}
   function terminalState(text){
     if(typeof text!=="string")return "continue";
-    const lines=text.split(/\\r?\\n/).map(line=>line.trim());
+    const lines=text.split(/\r?\n/).map(line=>line.trim());
     if(lines.includes("[[TASK_COMPLETE]]"))return "complete";
     if(lines.includes("[[NEEDS_USER_INPUT]]"))return "needs-input";
     return "continue";
