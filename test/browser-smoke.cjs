@@ -1,0 +1,82 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {chromium}=require("playwright");
+
+const root=path.resolve(__dirname,"..");
+const corePath=path.join(root,"core.js");
+const contentPath=path.join(root,"content.js");
+const continuation="Continue the task and verify the next step.";
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+
+async function makePage(browser,{draft="",assistant="The initial task is underway."}={}){
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  await page.setContent(`<!doctype html><html><body>
+    <main id="messages"><article data-message-author-role="assistant">${assistant}</article></main>
+    <textarea aria-label="Message">${draft}</textarea>
+    <button data-testid="send-button">Send</button>
+  </body></html>`);
+  await page.evaluate(({continuation})=>{
+    const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running"};
+    const listeners=[];
+    window.__sent=[];
+    window.chrome={
+      storage:{
+        local:{
+          async get(keys){const names=Array.isArray(keys)?keys:Object.keys(state);return Object.fromEntries(names.map(k=>[k,state[k]]));},
+          async set(values){Object.assign(state,values);},
+        },
+        onChanged:{addListener(fn){listeners.push(fn);}}
+      },
+      runtime:{onMessage:{addListener(){}}}
+    };
+    window.__autopilotTestState=state;
+    document.querySelector('[data-testid="send-button"]').addEventListener("click",()=>{
+      const input=document.querySelector("textarea");
+      window.__sent.push(input.value);
+      input.value="";
+      document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
+    });
+  },{continuation});
+  await page.addScriptTag({path:corePath});
+  await page.addScriptTag({path:contentPath});
+  return {context,page};
+}
+
+test("browser sends one continuation after a stable completed response",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser);
+  try{
+    await page.waitForFunction(()=>window.__sent.length===1,{},{timeout:9000});
+    const result=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
+    assert.equal(result.sent.length,1);
+    assert.equal(result.sent[0],continuation);
+    assert.equal(result.state.autopilotTurns,1);
+    assert.match(result.panel,/Continuation sent/);
+  }finally{await context.close();await browser.close();}
+});
+
+test("browser pauses without overwriting an existing user draft",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{draft:"My unsent note"});
+  try{
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,draft:document.querySelector("textarea").value,reason:window.__autopilotTestState.autopilotReason}));
+    assert.equal(result.sent,0);
+    assert.equal(result.draft,"My unsent note");
+    assert.match(result.reason,/draft/i);
+  }finally{await context.close();await browser.close();}
+});
+
+test("browser pauses on a standalone task-complete marker",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{assistant:"The work is finished.\n[[TASK_COMPLETE]]"});
+  try{
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,reason:window.__autopilotTestState.autopilotReason}));
+    assert.equal(result.sent,0);
+    assert.match(result.reason,/complete/i);
+  }finally{await context.close();await browser.close();}
+});
