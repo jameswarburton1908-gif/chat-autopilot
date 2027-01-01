@@ -111,7 +111,20 @@
     if(!eligible)return pause("Turn limit reached or continuation is not eligible.");
     await sendNext();
   }
-  chrome.runtime.onMessage.addListener(msg=>{if(msg?.type==="AUTOPILOT_REFRESH"){lastObserved="";stableSince=0;}});
+  async function syncFromStorage(resetDetection=false){
+    const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
+    enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
+    prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
+    if(resetDetection){lastObserved="";stableSince=0;lastSent="";}
+    render(enabled&&exactUrl()?"Running":reason);
+    return {enabled, targetMatches:exactUrl(), reason};
+  }
+  chrome.runtime.onMessage.addListener((msg,_sender,sendResponse)=>{
+    if(msg?.type==="AUTOPILOT_REFRESH"||msg?.type==="AUTOPILOT_START"){
+      syncFromStorage(msg.type==="AUTOPILOT_START").then(state=>sendResponse(state));
+      return true;
+    }
+  });
   chrome.storage.onChanged.addListener((changes,area)=>{
     if(area==="local"&&changes.autopilotEnabled&&!changes.autopilotEnabled.newValue){enabled=false;reason="Paused";render(reason);}
   });
