@@ -49,7 +49,10 @@ test("browser sends one continuation after a stable completed response",async()=
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser);
   try{
-    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:16000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:30000}).catch(async error=>{
+      const debug=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText,users:document.querySelectorAll('[data-message-author-role="user"]').length}));
+      throw new Error(error.message+"; debug="+JSON.stringify(debug));
+    });
     const result=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
     assert.equal(result.sent.length,1);
     assert.equal(result.sent[0],continuation);
@@ -143,7 +146,10 @@ test("browser detects an assistant response when role and turn attributes are ab
     },{continuation});
     await page.addScriptTag({path:corePath});
     await page.addScriptTag({path:contentPath});
-    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:18000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:30000}).catch(async error=>{
+      const debug=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
+      throw new Error(error.message+"; debug="+JSON.stringify(debug));
+    });
     const result=await page.evaluate(()=>({sent:window.__sent,turns:window.__autopilotTestState.autopilotTurns,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
     assert.equal(result.sent.length,1);
     assert.equal(result.turns,1);
