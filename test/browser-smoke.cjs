@@ -10,7 +10,7 @@ const contentPath=path.join(root,"content.js");
 const continuation="Continue the task and verify the next step.";
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
-async function makePage(browser,{draft="",assistant="The initial task is underway."}={}){
+async function makePage(browser,{draft="",assistant="The initial task is underway.",acceptSend=true}={}){
   const context=await browser.newContext();
   const page=await context.newPage();
   await page.setContent(`<!doctype html><html><body>
@@ -37,9 +37,9 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
       const input=document.querySelector("textarea");
       window.__sent.push(input.value);
       input.value="";
-      document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
+      if(acceptSend)document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
     });
-  },{continuation});
+  },{continuation,acceptSend});
   await page.addScriptTag({path:corePath});
   await page.addScriptTag({path:contentPath});
   return {context,page};
@@ -78,5 +78,16 @@ test("browser pauses on a standalone task-complete marker",async()=>{
     const result=await page.evaluate(()=>({sent:window.__sent.length,reason:window.__autopilotTestState.autopilotReason}));
     assert.equal(result.sent,0);
     assert.match(result.reason,/complete/i);
+  }finally{await context.close();await browser.close();}
+});
+test("browser pauses when composer clears but no user message is created",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser,{acceptSend:false});
+  try{
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns,reason:window.__autopilotTestState.autopilotReason}));
+    assert.equal(result.sent,1);
+    assert.equal(result.turns,0);
+    assert.match(result.reason,/did not confirm/i);
   }finally{await context.close();await browser.close();}
 });
