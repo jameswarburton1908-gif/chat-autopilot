@@ -19,12 +19,12 @@ async function refresh(){
 }
 async function setMode(mode){
   try{
-    const tab=await activeChatTab();
+    const tab=mode==="start" ? await activeChatTab() : null;
     const maxTurns=Math.max(1,Math.min(50,Number(maxTurnsEl.value)||10));
     const prompt=promptEl.value.trim();
     if(mode==="start"&&!prompt)throw new Error("Enter a continuation instruction.");
     const previous=await chrome.storage.local.get(["autopilotTargetUrl","autopilotTurns","autopilotMaxTurns"]);
-    const sameTask=previous.autopilotTargetUrl===tab.url;
+    const sameTask=!!tab&&previous.autopilotTargetUrl===tab.url;
     const keepTurns=sameTask&&Number(previous.autopilotTurns||0)<maxTurns;
     const state=mode==="start"
       ? {autopilotEnabled:true,autopilotTurns:keepTurns?Number(previous.autopilotTurns||0):0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
@@ -32,7 +32,11 @@ async function setMode(mode){
         ? {autopilotEnabled:false,autopilotReason:"Paused by you"}
         : {autopilotEnabled:false,autopilotTurns:0,autopilotReason:"Stopped and reset"};
     await chrome.storage.local.set(state);
-    try{await chrome.tabs.sendMessage(tab.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}
+    if(mode!=="start"&&previous.autopilotTargetUrl){
+      const tabs=await chrome.tabs.query({url:[ "https://chatgpt.com/*","https://chat.openai.com/*" ]});
+      const target=tabs.find(t=>t.url===previous.autopilotTargetUrl);
+      if(target?.id){try{await chrome.tabs.sendMessage(target.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}}
+    }else if(tab?.id){try{await chrome.tabs.sendMessage(tab.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}}
     await refresh();
     messageEl.textContent=mode==="start"?"Autopilot started for this conversation.":mode==="pause"?"Paused.":"Stopped and reset.";
   }catch(err){messageEl.textContent=err.message;}
