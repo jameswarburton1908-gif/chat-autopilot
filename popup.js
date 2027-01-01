@@ -1,42 +1,40 @@
-const statusEl = document.getElementById("status");
-const messageEl = document.getElementById("message");
-const maxTurnsEl = document.getElementById("maxTurns");
+const statusEl=document.getElementById("status");
+const messageEl=document.getElementById("message");
+const maxTurnsEl=document.getElementById("maxTurns");
+const promptEl=document.getElementById("prompt");
 
-async function activeChatTab() {
-  const tabs = await chrome.tabs.query({active: true, currentWindow: true});
-  const tab = tabs[0];
-  if (!tab?.id || !tab.url?.startsWith("https://chatgpt.com/")) {
-    throw new Error("Open chatgpt.com and select the conversation first.");
-  }
+async function activeChatTab(){
+  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+  if(!tab?.id||!/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(tab.url||""))
+    throw new Error("Open a ChatGPT conversation in this tab first.");
   return tab;
 }
-
-async function refresh() {
-  const cfg = await chrome.storage.local.get(["autopilotEnabled", "autopilotTurns", "autopilotMaxTurns", "autopilotReason"]);
-  maxTurnsEl.value = cfg.autopilotMaxTurns || 10;
-  statusEl.textContent = cfg.autopilotEnabled
-    ? `Running · ${cfg.autopilotTurns || 0}/${cfg.autopilotMaxTurns || 10} turns`
-    : (cfg.autopilotReason || "Paused");
+async function refresh(){
+  const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotReason","autopilotPrompt"]);
+  maxTurnsEl.value=cfg.autopilotMaxTurns||10;
+  if(cfg.autopilotPrompt)promptEl.value=cfg.autopilotPrompt;
+  statusEl.textContent=cfg.autopilotEnabled
+    ? `Running · ${cfg.autopilotTurns||0}/${cfg.autopilotMaxTurns||10} continuation turns`
+    : (cfg.autopilotReason||"Paused");
 }
-async function setMode(mode) {
-  try {
-    const tab = await activeChatTab();
-    const maxTurns = Math.max(1, Math.min(50, Number(maxTurnsEl.value) || 10));
-    if (mode === "start") {
-      await chrome.storage.local.set({autopilotEnabled:true, autopilotMaxTurns:maxTurns, autopilotReason:"Running"});
-    } else if (mode === "pause") {
-      await chrome.storage.local.set({autopilotEnabled:false, autopilotReason:"Paused by you"});
-    } else {
-      await chrome.storage.local.set({autopilotEnabled:false, autopilotTurns:0, autopilotReason:"Stopped and reset"});
-    }
-    try { await chrome.tabs.sendMessage(tab.id, {type:"AUTOPILOT_REFRESH"}); } catch (_) {}
+async function setMode(mode){
+  try{
+    const tab=await activeChatTab();
+    const maxTurns=Math.max(1,Math.min(50,Number(maxTurnsEl.value)||10));
+    const prompt=promptEl.value.trim();
+    if(mode==="start"&&!prompt)throw new Error("Enter a continuation instruction.");
+    const state=mode==="start"
+      ? {autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:maxTurns,autopilotPrompt:prompt,autopilotTargetUrl:tab.url,autopilotReason:"Running"}
+      : mode==="pause"
+        ? {autopilotEnabled:false,autopilotReason:"Paused by you"}
+        : {autopilotEnabled:false,autopilotTurns:0,autopilotReason:"Stopped and reset"};
+    await chrome.storage.local.set(state);
+    try{await chrome.tabs.sendMessage(tab.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}
     await refresh();
-    messageEl.textContent = mode === "start" ? "Autopilot started." : mode === "pause" ? "Paused." : "Stopped and reset.";
-  } catch (err) {
-    messageEl.textContent = err.message;
-  }
+    messageEl.textContent=mode==="start"?"Autopilot started for this conversation.":mode==="pause"?"Paused.":"Stopped and reset.";
+  }catch(err){messageEl.textContent=err.message;}
 }
-document.getElementById("start").addEventListener("click", () => setMode("start"));
-document.getElementById("pause").addEventListener("click", () => setMode("pause"));
-document.getElementById("stop").addEventListener("click", () => setMode("stop"));
+document.getElementById("start").addEventListener("click",()=>setMode("start"));
+document.getElementById("pause").addEventListener("click",()=>setMode("pause"));
+document.getElementById("stop").addEventListener("click",()=>setMode("stop"));
 refresh();
