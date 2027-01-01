@@ -1,18 +1,30 @@
 {
   "manifest_version": 3,
   "name": "Chat Autopilot",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Keeps an opted-in ChatGPT conversation moving through consecutive turns.",
-  "permissions": ["storage", "activeTab"],
-  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
   "action": {
     "default_title": "Chat Autopilot",
     "default_popup": "popup.html"
   },
   "content_scripts": [
     {
-      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
-      "js": ["core.js", "content.js"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "core.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ]
