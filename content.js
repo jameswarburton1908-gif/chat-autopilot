@@ -84,7 +84,7 @@
         const current=composer();
         const remaining=current ? (current.tagName==="TEXTAREA"?current.value:current.innerText).trim() : "";
         const afterCount=document.querySelectorAll('[data-message-author-role="user"]').length;
-        if(afterCount>beforeCount||!remaining){accepted=true;break;}
+        if(core.sendAccepted(beforeCount,afterCount,remaining)){accepted=true;break;}
       }
       if(!accepted)return pause("ChatGPT did not confirm the continuation was sent. No further prompt will be sent.");
       turns+=1;
