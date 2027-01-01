@@ -1,6 +1,7 @@
 (() => {
   if(window.__chatAutopilotLoaded)return;
   window.__chatAutopilotLoaded=true;
+  const core=window.ChatAutopilotCore;
   let enabled=false,turns=0,maxTurns=10,busy=false,lastObserved="",lastSent="",stableSince=0;
   let reason="Paused",targetUrl="",prompt="";
   const $=s=>document.querySelector(s);
@@ -83,7 +84,7 @@
   }
   async function tick(){
     const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
-    enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=cfg.autopilotMaxTurns||10;
+    enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
     if(busy||isGenerating()){render("Waiting for ChatGPT to finish…");stableSince=0;return;}
@@ -92,9 +93,11 @@
     const sig=signature(response);
     if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render("Response received; checking it has finished…");return;}
     if(!stableSince||Date.now()-stableSince<3200||sig===lastSent)return;
-    if(response.includes("[[TASK_COMPLETE]]"))return pause("Task marked complete.");
-    if(response.includes("[[NEEDS_USER_INPUT]]"))return pause("Assistant needs your input.");
-    if(turns>=maxTurns)return pause("Turn limit reached. Review the conversation before resuming.");
+    const terminal=core.terminalState(response);
+    if(terminal==="complete")return pause("Task marked complete.");
+    if(terminal==="needs-input")return pause("Assistant needs your input.");
+    const eligible=core.shouldSend({enabled,generating:false,stableMs:Date.now()-stableSince,signature:sig,lastSent,maxTurns,turns,text:response});
+    if(!eligible)return pause("Turn limit reached or continuation is not eligible.");
     await sendNext();
   }
   chrome.runtime.onMessage.addListener(msg=>{if(msg?.type==="AUTOPILOT_REFRESH"){lastObserved="";stableSince=0;}});
