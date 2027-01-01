@@ -94,8 +94,12 @@
       ||buttons.find(b=>/^(send|send message)$/i.test(b.getAttribute("aria-label")||""));
   }
   function userMessageCount(){
-    const explicit=document.querySelectorAll('[data-message-author-role="user"]');
-    if(explicit.length)return explicit.length;
+    // Keep the counting basis stable before and after a user turn appears.
+    // Checking only for existing user-role nodes incorrectly falls back to
+    // counting all articles when the conversation currently has no user node.
+    if(document.querySelectorAll("[data-message-author-role]").length){
+      return document.querySelectorAll('[data-message-author-role="user"]').length;
+    }
     const turns=document.querySelectorAll('[data-testid*="conversation-turn"]');
     if(turns.length)return turns.length;
     return document.querySelectorAll("article").length;
