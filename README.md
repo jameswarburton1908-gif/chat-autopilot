@@ -35,4 +35,4 @@ Run `node --test` with Node.js 20 or newer. Tests cover turn-limit clamping, ter
 
 ## Current status
 
-Version 0.2.0 adds a configurable prompt, in-page status panel, exact-URL target scoping and basic unit tests. A real browser smoke test is still required before treating this as reliable for long unattended tasks.
+Version 0.2.1 adds a configurable prompt, in-page status panel, exact-URL target scoping, draft protection, delivery confirmation and basic unit tests. A real browser smoke test is still required before treating this as reliable for long unattended tasks.
