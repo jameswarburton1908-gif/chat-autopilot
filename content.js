@@ -104,8 +104,12 @@
     const sig=signature(response);
     if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render("Response received; checking it has finished…");return;}
     const stableMs=stableSince?Date.now()-stableSince:0;
-    if(core.shouldTreatAsGenerating(isGenerating(),stableMs)){render("Waiting for ChatGPT to finish…");return;}
-    if(!stableSince||stableMs<3200||sig===lastSent)return;
+    // Treat an unchanged assistant response as complete after a quiet window.
+    // Do not let a stale or misidentified Stop button block continuation indefinitely.
+    if(!stableSince||stableMs<6000||sig===lastSent){
+      render(`Response stable for ${Math.floor(stableMs/1000)}s; waiting for completion check…`);
+      return;
+    }
     const terminal=core.terminalState(response);
     if(terminal==="complete")return pause("Task marked complete.");
     if(terminal==="needs-input")return pause("Assistant needs your input.");
