@@ -12,7 +12,7 @@
     if(terminalState(text)!=="continue")return false;
     return turns<maxTurns;
   }
-  function sendAccepted(beforeCount,afterCount,remainingText){return afterCount>beforeCount||!String(remainingText||"").trim();}
+  function sendAccepted(beforeCount,afterCount){return Number.isFinite(beforeCount)&&Number.isFinite(afterCount)&&afterCount>beforeCount;}
   const api={clampTurns,terminalState,shouldSend,sendAccepted};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.ChatAutopilotCore=api;
