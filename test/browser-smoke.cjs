@@ -139,12 +139,14 @@ test("browser detects an assistant response when role and turn attributes are ab
       const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running"};
       window.chrome={storage:{local:{async get(keys){const names=Array.isArray(keys)?keys:Object.keys(state);return Object.fromEntries(names.map(k=>[k,state[k]]));},async set(values){Object.assign(state,values);}},onChanged:{addListener(){}}},runtime:{onMessage:{addListener(){}}}};
       window.__autopilotTestState=state;window.__sent=[];
-      document.querySelector('[data-testid="send-button"]').addEventListener("click",()=>{window.__sent.push(document.querySelector("textarea").value);state.autopilotEnabled=false;});
+      document.querySelector('[data-testid="send-button"]').addEventListener("click",()=>{window.__sent.push(document.querySelector("textarea").value);document.body.insertAdjacentHTML("beforeend",'<article class="user-turn">Continuation accepted</article>');});
     },{continuation});
     await page.addScriptTag({path:corePath});
     await page.addScriptTag({path:contentPath});
-    await page.waitForFunction(()=>/Assistant response detected|Response stable|Continuation sent/.test(document.querySelector("#chat-autopilot-panel")?.innerText||""),{},{timeout:4000});
-    const panel=await page.locator("#chat-autopilot-panel").innerText();
-    assert.doesNotMatch(panel,/message nodes: 0/);
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:12000});
+    const result=await page.evaluate(()=>({sent:window.__sent,turns:window.__autopilotTestState.autopilotTurns,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
+    assert.equal(result.sent.length,1);
+    assert.equal(result.turns,1);
+    assert.match(result.panel,/Continuation sent/);
   }finally{await context.close();await browser.close();}
 });
