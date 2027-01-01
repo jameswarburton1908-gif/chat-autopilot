@@ -167,9 +167,11 @@
     const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason","autopilotPendingSend"]);
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
-    if(enabled&&core.hasPendingSendRecovery(cfg.autopilotPendingSend))return pause("A previous continuation may not have been delivered before the browser restarted. Check the conversation, then resume manually.");
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
+    // A pending-send flag is expected while this page is actively sending.
+    // Only treat it as crash recovery when no in-memory send is in progress.
     if(busy)return;
+    if(core.hasPendingSendRecovery(cfg.autopilotPendingSend))return pause("A previous continuation may not have been delivered before the browser restarted. Check the conversation, then resume manually.");
     const assistantNodes=assistantMessageNodes();
     const assistant=assistantNodes[assistantNodes.length-1]||null;
     const response=textOf(assistant);
