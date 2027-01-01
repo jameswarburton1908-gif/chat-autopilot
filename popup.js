@@ -36,9 +36,17 @@ async function setMode(mode){
       const tabs=await chrome.tabs.query({url:[ "https://chatgpt.com/*","https://chat.openai.com/*" ]});
       const target=tabs.find(t=>t.url===previous.autopilotTargetUrl);
       if(target?.id){try{await chrome.tabs.sendMessage(target.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}}
-    }else if(tab?.id){try{await chrome.tabs.sendMessage(tab.id,{type:"AUTOPILOT_REFRESH"});}catch(_){}}
+    }else if(tab?.id){
+      try{
+        const state=await chrome.tabs.sendMessage(tab.id,{type:"AUTOPILOT_START"});
+        if(!state?.enabled||!state?.targetMatches)throw new Error("The page script did not confirm the active conversation. Reload this ChatGPT tab, then try Start again.");
+      }catch(err){
+        if(err.message?.includes("page script did not confirm"))throw err;
+        throw new Error("Could not reach ChatGPT on this tab. Reload the ChatGPT page, then try Start again.");
+      }
+    }
     await refresh();
-    messageEl.textContent=mode==="start"?"Autopilot started for this conversation.":mode==="pause"?"Paused.":"Stopped and reset.";
+    messageEl.textContent=mode==="start"?"Autopilot started and page status synchronised.":mode==="pause"?"Paused.":"Stopped and reset.";
   }catch(err){messageEl.textContent=err.message;}
 }
 document.getElementById("start").addEventListener("click",()=>setMode("start"));
