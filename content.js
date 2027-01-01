@@ -98,16 +98,18 @@
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
     if(!enabled||!exactUrl()){render(reason);stableSince=0;return;}
-    if(busy||isGenerating()){render("Waiting for ChatGPT to finish…");stableSince=0;return;}
+    if(busy)return;
     const response=textOf(lastAssistant());
-    if(!response)return;
+    if(!response){if(isGenerating())render("Waiting for ChatGPT to finish…");return;}
     const sig=signature(response);
     if(sig!==lastObserved){lastObserved=sig;stableSince=Date.now();render("Response received; checking it has finished…");return;}
-    if(!stableSince||Date.now()-stableSince<3200||sig===lastSent)return;
+    const stableMs=stableSince?Date.now()-stableSince:0;
+    if(core.shouldTreatAsGenerating(isGenerating(),stableMs)){render("Waiting for ChatGPT to finish…");return;}
+    if(!stableSince||stableMs<3200||sig===lastSent)return;
     const terminal=core.terminalState(response);
     if(terminal==="complete")return pause("Task marked complete.");
     if(terminal==="needs-input")return pause("Assistant needs your input.");
-    const eligible=core.shouldSend({enabled,generating:false,stableMs:Date.now()-stableSince,signature:sig,lastSent,maxTurns,turns,text:response});
+    const eligible=core.shouldSend({enabled,generating:false,stableMs,signature:sig,lastSent,maxTurns,turns,text:response});
     if(!eligible)return pause("Turn limit reached or continuation is not eligible.");
     await sendNext();
   }
