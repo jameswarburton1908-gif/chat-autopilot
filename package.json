@@ -1,6 +1,6 @@
 {
   "name": "chat-autopilot",
-  "version": "0.2.12",
+  "version": "0.2.13",
   "private": true,
   "description": "Browser automation smoke tests for Chat Autopilot",
   "scripts": {
