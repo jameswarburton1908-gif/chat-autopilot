@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chat Autopilot",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Keeps an opted-in ChatGPT conversation moving through consecutive turns.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
