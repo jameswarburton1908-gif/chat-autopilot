@@ -14,7 +14,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
   const context=await browser.newContext();
   const page=await context.newPage();
   await page.setContent(`<!doctype html><html><body>
-    <main id="messages"><article data-message-author-role="assistant">${assistant}</article></main>
+    <main id="messages"><article data-message-author-role="assistant">${assistant.replace(/\n/g,"<br>")}</article></main>
     <textarea aria-label="Message">${draft}</textarea>
     <button data-testid="send-button">Send</button>
   </body></html>`);
@@ -49,7 +49,7 @@ test("browser sends one continuation after a stable completed response",async()=
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser);
   try{
-    await page.waitForFunction(()=>window.__sent.length===1,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:9000});
     const result=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
     assert.equal(result.sent.length,1);
     assert.equal(result.sent[0],continuation);
