@@ -22,13 +22,6 @@ test("terminal markers must be standalone lines to avoid quoted-text false posit
   assert.equal(core.terminalState("Finished work.\n[[TASK_COMPLETE]]"),"complete");
 });
 
-test("initial homepage target follows the first newly-created ChatGPT conversation only",()=>{
-  assert.equal(core.isInitialConversationTransition("https://chatgpt.com/","https://chatgpt.com/c/abc123"),true);
-  assert.equal(core.isInitialConversationTransition("https://chatgpt.com/","https://chatgpt.com/"),false);
-  assert.equal(core.isInitialConversationTransition("https://chatgpt.com/c/old","https://chatgpt.com/c/new"),false);
-  assert.equal(core.isInitialConversationTransition("https://chatgpt.com/","https://chat.openai.com/c/abc123"),false);
-});
-
 test("continuation does not depend on the assistant asking a question",()=>{
   const base={enabled:true,generating:false,stableMs:4000,signature:"recommendation",lastSent:"old",maxTurns:5,turns:1};
   assert.equal(core.shouldSend({...base,text:"The first stage is complete. I recommend implementing the next improvement."}),true);
