@@ -59,6 +59,8 @@
     if(busy||!enabled||!exactUrl())return;
     const input=composer();
     if(!input)return pause("Could not find the message composer.");
+    const draft=input.tagName==="TEXTAREA" ? input.value : input.innerText;
+    if((draft||"").trim())return pause("Message box contains a draft. It was left untouched; clear or send it before resuming.");
     busy=true;
     try{
       input.focus();
