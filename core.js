@@ -12,8 +12,14 @@
     if(terminalState(text)!=="continue")return false;
     return turns<maxTurns;
   }
+  function isInitialConversationTransition(targetUrl,currentUrl){
+    try{
+      const target=new URL(targetUrl),current=new URL(currentUrl);
+      return target.origin===current.origin&&/^\\/$/.test(target.pathname)&&/^\\/c\\//.test(current.pathname);
+    }catch(_){return false;}
+  }
   function sendAccepted(beforeCount,afterCount){return Number.isFinite(beforeCount)&&Number.isFinite(afterCount)&&afterCount>beforeCount;}
-  const api={clampTurns,terminalState,shouldSend,sendAccepted};
+  const api={clampTurns,terminalState,shouldSend,sendAccepted,isInitialConversationTransition};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   else root.ChatAutopilotCore=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
