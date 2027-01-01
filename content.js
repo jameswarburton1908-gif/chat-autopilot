@@ -115,7 +115,7 @@
     const cfg=await chrome.storage.local.get(["autopilotEnabled","autopilotTurns","autopilotMaxTurns","autopilotPrompt","autopilotTargetUrl","autopilotReason"]);
     enabled=!!cfg.autopilotEnabled;turns=cfg.autopilotTurns||0;maxTurns=core.clampTurns(cfg.autopilotMaxTurns||10);
     prompt=cfg.autopilotPrompt||"";targetUrl=cfg.autopilotTargetUrl||"";reason=cfg.autopilotReason||"Paused";
-    if(resetDetection){lastObserved="";stableSince=0;lastSent="";}
+    if(resetDetection){lastObserved="";stableSince=0;}
     render(enabled&&exactUrl()?"Running":reason);
     return {enabled, targetMatches:exactUrl(), reason};
   }
