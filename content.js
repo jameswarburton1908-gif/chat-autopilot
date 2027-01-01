@@ -81,6 +81,13 @@
     return buttons.find(b=>(b.getAttribute("data-testid")||"").includes("send-button"))
       ||buttons.find(b=>/^(send|send message)$/i.test(b.getAttribute("aria-label")||""));
   }
+  function userMessageCount(){
+    const explicit=document.querySelectorAll('[data-message-author-role="user"]');
+    if(explicit.length)return explicit.length;
+    const turns=document.querySelectorAll('[data-testid*="conversation-turn"]');
+    if(turns.length)return turns.length;
+    return document.querySelectorAll("article").length;
+  }
   async function pause(message,reset=false){
     enabled=false;reason=message;
     await chrome.storage.local.set({autopilotEnabled:false,autopilotReason:message,...(reset?{autopilotTurns:0}:{})});
@@ -92,7 +99,7 @@
     if(!input)return pause("Could not find the message composer.");
     const draft=input.tagName==="TEXTAREA" ? input.value : input.innerText;
     if((draft||"").trim())return pause("Message box contains a draft. It was left untouched; clear or send it before resuming.");
-    const beforeCount=document.querySelectorAll('[data-message-author-role="user"]').length;
+    const beforeCount=userMessageCount();
     busy=true;
     try{
       input.focus();
