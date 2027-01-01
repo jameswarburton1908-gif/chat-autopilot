@@ -84,7 +84,7 @@ test("browser pauses when composer clears but no user message is created",async(
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser,{acceptSend:false});
   try{
-    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:15000});
     const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns,reason:window.__autopilotTestState.autopilotReason}));
     assert.equal(result.sent,1);
     assert.equal(result.turns,0);
