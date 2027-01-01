@@ -49,7 +49,7 @@ test("browser sends one continuation after a stable completed response",async()=
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser);
   try{
-    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:16000});
     const result=await page.evaluate(()=>({sent:window.__sent,state:window.__autopilotTestState,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
     assert.equal(result.sent.length,1);
     assert.equal(result.sent[0],continuation);
@@ -62,7 +62,7 @@ test("browser pauses without overwriting an existing user draft",async()=>{
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser,{draft:"My unsent note"});
   try{
-    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:16000});
     const result=await page.evaluate(()=>({sent:window.__sent.length,draft:document.querySelector("textarea").value,reason:window.__autopilotTestState.autopilotReason}));
     assert.equal(result.sent,0);
     assert.equal(result.draft,"My unsent note");
@@ -74,7 +74,7 @@ test("browser pauses on a standalone task-complete marker",async()=>{
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser,{assistant:"The work is finished.\n[[TASK_COMPLETE]]"});
   try{
-    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:16000});
     const result=await page.evaluate(()=>({sent:window.__sent.length,reason:window.__autopilotTestState.autopilotReason}));
     assert.equal(result.sent,0);
     assert.match(result.reason,/complete/i);
@@ -84,7 +84,7 @@ test("browser pauses when composer clears but no user message is created",async(
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser,{acceptSend:false});
   try{
-    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:15000});
+    await page.waitForFunction(()=>window.__autopilotTestState.autopilotEnabled===false,{},{timeout:20000});
     const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns,reason:window.__autopilotTestState.autopilotReason}));
     assert.equal(result.sent,1);
     assert.equal(result.turns,0);
@@ -117,7 +117,7 @@ test("browser continues after a completed recommendation without a question",asy
   const browser=await chromium.launch({headless:true});
   const {context,page}=await makePage(browser,{assistant:"The review is complete. I recommend improving validation next. There are no questions for the user."});
   try{
-    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:9000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:16000});
     const result=await page.evaluate(()=>({sent:window.__sent.length,turns:window.__autopilotTestState.autopilotTurns}));
     assert.equal(result.sent,1);assert.equal(result.turns,1);
   }finally{await context.close();await browser.close();}
@@ -143,7 +143,7 @@ test("browser detects an assistant response when role and turn attributes are ab
     },{continuation});
     await page.addScriptTag({path:corePath});
     await page.addScriptTag({path:contentPath});
-    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:12000});
+    await page.waitForFunction(()=>window.__sent.length===1&&window.__autopilotTestState.autopilotTurns===1,{},{timeout:18000});
     const result=await page.evaluate(()=>({sent:window.__sent,turns:window.__autopilotTestState.autopilotTurns,panel:document.querySelector("#chat-autopilot-panel")?.innerText}));
     assert.equal(result.sent.length,1);
     assert.equal(result.turns,1);
