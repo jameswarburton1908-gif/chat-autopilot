@@ -30,7 +30,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
         },
         onChanged:{addListener(fn){listeners.push(fn);}}
       },
-      runtime:{onMessage:{addListener(){}}}
+      runtime:{onMessage:{addListener(fn){window.__runtimeMessageListener=fn;}}}
     };
     window.__autopilotTestState=state;
     document.querySelector('[data-testid="send-button"]').addEventListener("click",()=>{
@@ -89,5 +89,26 @@ test("browser pauses when composer clears but no user message is created",async(
     assert.equal(result.sent,1);
     assert.equal(result.turns,0);
     assert.match(result.reason,/did not confirm/i);
+  }finally{await context.close();await browser.close();}
+});
+
+test("start handshake synchronises the in-page panel with popup storage",async()=>{
+  const browser=await chromium.launch({headless:true});
+  const {context,page}=await makePage(browser);
+  try{
+    const result=await page.evaluate(async()=>{
+      let response;
+      const keepAlive=window.__runtimeMessageListener(
+        {type:"AUTOPILOT_START"},
+        {},
+        value=>{response=value;}
+      );
+      await new Promise(resolve=>setTimeout(resolve,50));
+      return {keepAlive,response,panel:document.querySelector("#chat-autopilot-panel")?.innerText};
+    });
+    assert.equal(result.keepAlive,true);
+    assert.equal(result.response.enabled,true);
+    assert.equal(result.response.targetMatches,true);
+    assert.match(result.panel,/Running/);
   }finally{await context.close();await browser.close();}
 });
