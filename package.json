@@ -1,0 +1,13 @@
+{
+  "name": "chat-autopilot",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Browser automation smoke tests for Chat Autopilot",
+  "scripts": {
+    "test": "node --test",
+    "test:browser": "node --test test/browser-smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}
