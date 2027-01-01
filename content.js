@@ -12,10 +12,18 @@
     if($("#chat-autopilot-panel"))return;
     const panel=document.createElement("section");
     panel.id="chat-autopilot-panel";
-    panel.innerHTML=`<div class="cap-head"><b>Chat Autopilot</b><span id="cap-state">Paused</span></div><div id="cap-detail">Ready when you are.</div><div class="cap-actions"><button id="cap-pause">Pause</button><button id="cap-stop">Stop</button></div>`;
+    panel.innerHTML=`<div class="cap-head"><b>Chat Autopilot</b><span id="cap-state">Paused</span></div><div id="cap-detail">Ready when you are.</div><div class="cap-actions"><button id="cap-resume">Start / Resume</button><button id="cap-pause">Pause</button><button id="cap-stop">Stop</button></div>`;
     const style=document.createElement("style");
-    style.textContent=`#chat-autopilot-panel{position:fixed;right:18px;bottom:18px;z-index:999999;width:230px;padding:12px;background:#fff;color:#172033;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 5px 24px #0002;font:13px system-ui,sans-serif}#chat-autopilot-panel .cap-head{display:flex;justify-content:space-between;gap:8px;font-size:14px}#cap-state{color:#1769e0}#cap-detail{margin:8px 0;color:#475569;line-height:1.35}#chat-autopilot-panel .cap-actions{display:flex;gap:8px}#chat-autopilot-panel button{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;background:#e8edf5;color:#172033}#chat-autopilot-panel #cap-stop{background:#fbe9e9;color:#8b2020}`;
+    style.textContent=`#chat-autopilot-panel{position:fixed;right:18px;bottom:18px;z-index:999999;width:230px;padding:12px;background:#fff;color:#172033;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 5px 24px #0002;font:13px system-ui,sans-serif}#chat-autopilot-panel .cap-head{display:flex;justify-content:space-between;gap:8px;font-size:14px}#cap-state{color:#1769e0}#cap-detail{margin:8px 0;color:#475569;line-height:1.35}#chat-autopilot-panel .cap-actions{display:flex;gap:6px;flex-wrap:wrap}#chat-autopilot-panel #cap-resume{background:#e5f1ff;color:#1456a0}#chat-autopilot-panel button{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;background:#e8edf5;color:#172033}#chat-autopilot-panel #cap-stop{background:#fbe9e9;color:#8b2020}`;
     document.documentElement.append(style,panel);
+    $("#cap-resume").addEventListener("click",async()=>{
+      const cfg=await chrome.storage.local.get(["autopilotTargetUrl","autopilotPrompt","autopilotMaxTurns"]);
+      if(!cfg.autopilotTargetUrl||!cfg.autopilotPrompt){render("Open the extension popup to configure the conversation and continuation instruction.");return;}
+      turns=0;lastObserved="";lastSent="";stableSince=0;
+      await chrome.storage.local.set({autopilotEnabled:true,autopilotPendingSend:false,autopilotTurns:0,autopilotReason:"Running"});
+      await syncFromStorage(true);
+      render("Running · resumed from the in-page panel");
+    });
     $("#cap-pause").addEventListener("click",()=>pause("Paused by you"));
     $("#cap-stop").addEventListener("click",()=>pause("Stopped by you",true));
   }
