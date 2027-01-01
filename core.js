@@ -1,0 +1,12 @@
+(function(root){
+  function clampTurns(value){const n=Number(value);return Number.isFinite(n)?Math.max(1,Math.min(50,Math.floor(n)||1)):10;}
+  function terminalState(text){if(typeof text!=="string")return "continue";if(text.includes("[[TASK_COMPLETE]]"))return "complete";if(text.includes("[[NEEDS_USER_INPUT]]"))return "needs-input";return "continue";}
+  function shouldSend({enabled,generating,stableMs,signature,lastSent,maxTurns,turns,text}){
+    if(!enabled||generating||!text||stableMs<3200||signature===lastSent)return false;
+    if(terminalState(text)!=="continue")return false;
+    return turns<maxTurns;
+  }
+  const api={clampTurns,terminalState,shouldSend};
+  if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  else root.ChatAutopilotCore=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
