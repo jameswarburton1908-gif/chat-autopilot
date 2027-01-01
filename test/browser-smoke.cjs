@@ -18,7 +18,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
     <textarea aria-label="Message">${draft}</textarea>
     <button data-testid="send-button">Send</button>
   </body></html>`);
-  await page.evaluate(({continuation,acceptSend})=>{
+  await page.evaluate(({continuation,acceptSend,pendingSend})=>{
     const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running",autopilotPendingSend:pendingSend};
     const listeners=[];
     window.__sent=[];
@@ -39,7 +39,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
       input.value="";
       if(acceptSend)document.querySelector("#messages").insertAdjacentHTML("beforeend",'<article data-message-author-role="user">Continuation</article>');
     });
-  },{continuation,acceptSend});
+  },{continuation,acceptSend,pendingSend});
   await page.addScriptTag({path:corePath});
   await page.addScriptTag({path:contentPath});
   return {context,page};
