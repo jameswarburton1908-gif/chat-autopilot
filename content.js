@@ -19,8 +19,8 @@
     $("#cap-resume").addEventListener("click",async()=>{
       const cfg=await chrome.storage.local.get(["autopilotTargetUrl","autopilotPrompt","autopilotMaxTurns"]);
       if(!cfg.autopilotTargetUrl||!cfg.autopilotPrompt){render("Open the extension popup to configure the conversation and continuation instruction.");return;}
-      turns=0;lastObserved="";lastSent="";stableSince=0;
-      await chrome.storage.local.set({autopilotEnabled:true,autopilotPendingSend:false,autopilotTurns:0,autopilotReason:"Running"});
+      lastObserved="";lastSent="";stableSince=0;
+      await chrome.storage.local.set({autopilotEnabled:true,autopilotPendingSend:false,autopilotReason:"Running"});
       await syncFromStorage(true);
       render("Running · resumed from the in-page panel");
     });
