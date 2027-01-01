@@ -136,12 +136,17 @@
       const button=sendButton();
       if(button&&!button.disabled)button.click();
       else input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",code:"Enter",bubbles:true}));
-      const deadline=Date.now()+2500;
+      // ChatGPT may clear the composer and begin generation before its
+      // user-turn node is exposed in the DOM. Accept either independent signal,
+      // but never infer delivery from the click alone.
+      const deadline=Date.now()+8000;
       let accepted=false;
       while(Date.now()<deadline){
         await new Promise(r=>setTimeout(r,150));
         const afterCount=userMessageCount();
-        if(core.sendAccepted(beforeCount,afterCount)){accepted=true;break;}
+        const currentInput=composer();
+        const composerCleared=!!currentInput&&!(currentInput.tagName==="TEXTAREA"?currentInput.value:currentInput.innerText).trim();
+        if(core.sendAccepted(beforeCount,afterCount)||(composerCleared&&isGenerating())){accepted=true;break;}
       }
       if(!accepted){
         clearOwnedPrompt(input);
