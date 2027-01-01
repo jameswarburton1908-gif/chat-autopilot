@@ -119,7 +119,7 @@
       let accepted=false;
       while(Date.now()<deadline){
         await new Promise(r=>setTimeout(r,150));
-        const afterCount=document.querySelectorAll('[data-message-author-role="user"]').length;
+        const afterCount=userMessageCount();
         if(core.sendAccepted(beforeCount,afterCount)){accepted=true;break;}
       }
       if(!accepted)return pause("ChatGPT did not confirm the continuation was sent. No further prompt will be sent.");
