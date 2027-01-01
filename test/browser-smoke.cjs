@@ -18,7 +18,7 @@ async function makePage(browser,{draft="",assistant="The initial task is underwa
     <textarea aria-label="Message">${draft}</textarea>
     <button data-testid="send-button">Send</button>
   </body></html>`);
-  await page.evaluate(({continuation})=>{
+  await page.evaluate(({continuation,acceptSend})=>{
     const state={autopilotEnabled:true,autopilotTurns:0,autopilotMaxTurns:3,autopilotPrompt:continuation,autopilotTargetUrl:location.href,autopilotReason:"Running"};
     const listeners=[];
     window.__sent=[];
